@@ -1,0 +1,59 @@
+x-constants:
+  #backend_host: &backend_host localhost
+  #backend_port: &backend_port 5000
+  db_root_password: &db_root_password root
+  db_name: &db_name geocontrol
+  db_user: &db_user geocontrol
+  db_password: &db_password geocontrol
+
+services:
+  frontend:
+    image: smpolito/geocontrolui:latest
+    container_name: geocontrol-frontend
+    ports:
+      - "5173:5173" # Anchored variables defined above (e.g., &frontend_port) cannot be used within quoted strings.
+        # Values like port numbers must be written explicitly as literals, but they should remain consistent with the defined variables.
+    volumes: # Environment variables for the front-end must be defined in the frontend/env.vars.json and the file must be
+      - ./frontend/env-vars.json:/app/dist/config.json # explicitly mounted in the container to be effective
+    depends_on:
+        - backend
+        - database
+
+  database:
+    image: mysql:8
+    container_name: geocontrol-database
+    environment:
+      MYSQL_ROOT_PASSWORD: *db_root_password
+      MYSQL_DATABASE: *db_name
+      MYSQL_USER: *db_user
+      MYSQL_PASSWORD: *db_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:Z
+    healthcheck:
+      test: [ "CMD", "mysqladmin" ,"ping", "-h", "localhost" ]
+      timeout: 3s
+      retries: 10
+      interval: 3s
+      start_period: 10s
+
+  backend:
+    container_name: geocontrol-backend
+    image: geocontrol-backend
+    build:
+      context: ../
+      dockerfile: ./docker/backend/Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      DB_TYPE: mysql
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_USERNAME: *db_user
+      DB_PASSWORD: *db_password
+      DB_NAME: *db_name
+    depends_on:
+      database:
+        condition: service_healthy
+
