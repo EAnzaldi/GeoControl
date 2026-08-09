@@ -1,5 +1,6 @@
 # GeoControl API
 - Nicolò Sanna - GitHub: @Nicolo99-sys
+- Alessandro Simone COnvertino - GitHub: @AlessandroCC
 ## Installation and Setup
 
 ### Prerequisites
